@@ -1,4 +1,4 @@
-name: Build Roselume mod
+name: Build Roselume Mod
 
 on:
   push:
