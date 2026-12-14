@@ -2,6 +2,7 @@
   "roselume.config.category.general": "Общие настройки",
   "roselume.config.enabled": "Включить Roselume",
   "roselume.config.lightThreshold": "Порог темноты (уровень света 0-15)",
+  "roselume.config.allowLanterns": "Разрешить фонари (обычный и душ)",
   "roselume.config.onlyIndoorsOrUnderground": "Срабатывать только в пещерах и помещениях",
   "roselume.config.ignoreWithNightVision": "Не срабатывать с эффектом Ночного зрения",
   "roselume.config.onlySurvivalOrAdventure": "Только в Выживании и Приключении",

@@ -2,6 +2,7 @@
   "roselume.config.category.general": "General Settings",
   "roselume.config.enabled": "Enable Roselume",
   "roselume.config.lightThreshold": "Darkness Light Threshold (0-15)",
+  "roselume.config.allowLanterns": "Allow Lanterns (Lantern & Soul Lantern)",
   "roselume.config.onlyIndoorsOrUnderground": "Only Trigger Indoors / Underground",
   "roselume.config.ignoreWithNightVision": "Ignore When Night Vision Is Active",
   "roselume.config.onlySurvivalOrAdventure": "Only Active in Survival / Adventure",

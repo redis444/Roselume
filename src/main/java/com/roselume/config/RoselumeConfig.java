@@ -25,6 +25,7 @@ public class RoselumeConfig {
     public static class Common {
         public final ForgeConfigSpec.BooleanValue enabled;
         public final ForgeConfigSpec.IntValue lightThreshold;
+        public final ForgeConfigSpec.BooleanValue allowLanterns;
         public final ForgeConfigSpec.BooleanValue onlyIndoorsOrUnderground;
         public final ForgeConfigSpec.BooleanValue ignoreWithNightVision;
         public final ForgeConfigSpec.BooleanValue onlySurvivalOrAdventure;
@@ -47,6 +48,10 @@ public class RoselumeConfig {
             lightThreshold = builder
                     .translation("roselume.config.lightThreshold")
                     .defineInRange("lightThreshold", 7, 0, 15);
+
+            allowLanterns = builder
+                    .translation("roselume.config.allowLanterns")
+                    .define("allowLanterns", true);
 
             onlyIndoorsOrUnderground = builder
                     .translation("roselume.config.onlyIndoorsOrUnderground")
@@ -111,6 +116,9 @@ public class RoselumeConfig {
 
         public boolean isAllowedTorch(Item item) {
             if (item == null || item == Items.AIR) return false;
+            if (!allowLanterns.get() && (item == Items.LANTERN || item == Items.SOUL_LANTERN)) {
+                return false;
+            }
             if (cachedItems.isEmpty() && !allowedTorchItems.get().isEmpty()) {
                 refreshCaches();
             }

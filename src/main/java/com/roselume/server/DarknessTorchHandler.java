@@ -43,7 +43,7 @@ public class DarknessTorchHandler {
 
     private static final Map<UUID, Long> MANUAL_UNEQUIP_UNTIL_MS = new ConcurrentHashMap<>();
     private static final Set<UUID> AUTO_EQUIPPED_PLAYERS = ConcurrentHashMap.newKeySet();
-    private static final Set<UUID> INTERNAL_SWAP_IN_PROGRESS = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> SKIP_NEXT_UNEQUIP_COOLDOWN = ConcurrentHashMap.newKeySet();
 
     private static boolean isServerPaused(MinecraftServer server) {
         if (server == null || !server.isRunning()) return true;
@@ -56,6 +56,16 @@ public class DarknessTorchHandler {
             return false;
         }
         return (now - lastTickAdvanceMs) > 150L;
+    }
+
+    private static void syncInventoryToClient(ServerPlayer player) {
+        player.getInventory().setChanged();
+        player.inventoryMenu.broadcastFullState();
+        player.inventoryMenu.sendAllDataToRemote();
+        if (player.containerMenu != player.inventoryMenu) {
+            player.containerMenu.broadcastFullState();
+            player.containerMenu.sendAllDataToRemote();
+        }
     }
 
     public static void evaluatePlayer(ServerPlayer player) {
@@ -135,33 +145,27 @@ public class DarknessTorchHandler {
         if (sourceStack.isEmpty()) return;
 
         UUID uuid = player.getUUID();
-        INTERNAL_SWAP_IN_PROGRESS.add(uuid);
-        try {
-            ItemStack toEquip;
-            if (RoselumeConfig.COMMON.moveWholeStack.get() || sourceStack.getCount() == 1) {
-                toEquip = sourceStack.copy();
-                inv.items.set(foundSlot, ItemStack.EMPTY);
-            } else {
-                toEquip = sourceStack.split(1);
-            }
+        ItemStack toEquip;
+        if (RoselumeConfig.COMMON.moveWholeStack.get() || sourceStack.getCount() == 1) {
+            toEquip = sourceStack.copy();
+            inv.items.set(foundSlot, ItemStack.EMPTY);
+        } else {
+            toEquip = sourceStack.split(1);
+        }
 
-            player.setItemInHand(InteractionHand.OFF_HAND, toEquip);
-            inv.setChanged();
-            player.inventoryMenu.broadcastChanges();
-            AUTO_EQUIPPED_PLAYERS.add(uuid);
+        player.setItemInHand(InteractionHand.OFF_HAND, toEquip);
+        AUTO_EQUIPPED_PLAYERS.add(uuid);
+        syncInventoryToClient(player);
 
-            if (RoselumeConfig.COMMON.playEquipSound.get()) {
-                player.serverLevel().playSound(
-                        null,
-                        player.getX(), player.getY(), player.getZ(),
-                        SoundEvents.ARMOR_EQUIP_GENERIC,
-                        SoundSource.PLAYERS,
-                        0.45f,
-                        1.15f
-                );
-            }
-        } finally {
-            INTERNAL_SWAP_IN_PROGRESS.remove(uuid);
+        if (RoselumeConfig.COMMON.playEquipSound.get()) {
+            player.serverLevel().playSound(
+                    null,
+                    player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.ARMOR_EQUIP_GENERIC,
+                    SoundSource.PLAYERS,
+                    0.45f,
+                    1.15f
+            );
         }
     }
 
@@ -173,34 +177,22 @@ public class DarknessTorchHandler {
         }
 
         UUID uuid = player.getUUID();
-        INTERNAL_SWAP_IN_PROGRESS.add(uuid);
-        try {
-            int beforeCount = offhand.getCount();
-            ItemStack remaining = offhand.copy();
-            player.getInventory().add(remaining);
+        ItemStack toReturn = offhand.copy();
+        SKIP_NEXT_UNEQUIP_COOLDOWN.add(uuid);
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        player.getInventory().placeItemBackInInventory(toReturn);
+        AUTO_EQUIPPED_PLAYERS.remove(uuid);
+        syncInventoryToClient(player);
 
-            if (remaining.getCount() < beforeCount) {
-                player.setItemInHand(InteractionHand.OFF_HAND, remaining.isEmpty() ? ItemStack.EMPTY : remaining);
-                player.getInventory().setChanged();
-                player.inventoryMenu.broadcastChanges();
-
-                if (remaining.isEmpty()) {
-                    AUTO_EQUIPPED_PLAYERS.remove(uuid);
-                }
-
-                if (RoselumeConfig.COMMON.playEquipSound.get()) {
-                    player.serverLevel().playSound(
-                            null,
-                            player.getX(), player.getY(), player.getZ(),
-                            SoundEvents.ARMOR_EQUIP_GENERIC,
-                            SoundSource.PLAYERS,
-                            0.35f,
-                            0.9f
-                    );
-                }
-            }
-        } finally {
-            INTERNAL_SWAP_IN_PROGRESS.remove(uuid);
+        if (RoselumeConfig.COMMON.playEquipSound.get()) {
+            player.serverLevel().playSound(
+                    null,
+                    player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.ARMOR_EQUIP_GENERIC,
+                    SoundSource.PLAYERS,
+                    0.35f,
+                    0.9f
+            );
         }
     }
     @SubscribeEvent
@@ -244,7 +236,9 @@ public class DarknessTorchHandler {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
         UUID uuid = player.getUUID();
-        if (INTERNAL_SWAP_IN_PROGRESS.contains(uuid)) return;
+        if (SKIP_NEXT_UNEQUIP_COOLDOWN.remove(uuid)) {
+            return;
+        }
 
         ItemStack from = event.getFrom();
         ItemStack to = event.getTo();
@@ -327,8 +321,10 @@ public class DarknessTorchHandler {
     @SubscribeEvent
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            AUTO_EQUIPPED_PLAYERS.remove(player.getUUID());
-            MANUAL_UNEQUIP_UNTIL_MS.remove(player.getUUID());
+            UUID uuid = player.getUUID();
+            AUTO_EQUIPPED_PLAYERS.remove(uuid);
+            MANUAL_UNEQUIP_UNTIL_MS.remove(uuid);
+            SKIP_NEXT_UNEQUIP_COOLDOWN.remove(uuid);
             evaluatePlayer(player);
         }
     }
@@ -345,7 +341,7 @@ public class DarknessTorchHandler {
         UUID uuid = event.getEntity().getUUID();
         MANUAL_UNEQUIP_UNTIL_MS.remove(uuid);
         AUTO_EQUIPPED_PLAYERS.remove(uuid);
-        INTERNAL_SWAP_IN_PROGRESS.remove(uuid);
+        SKIP_NEXT_UNEQUIP_COOLDOWN.remove(uuid);
     }
 
     @SubscribeEvent
@@ -355,7 +351,7 @@ public class DarknessTorchHandler {
                 UUID uuid = player.getUUID();
                 MANUAL_UNEQUIP_UNTIL_MS.remove(uuid);
                 AUTO_EQUIPPED_PLAYERS.remove(uuid);
-                INTERNAL_SWAP_IN_PROGRESS.remove(uuid);
+                SKIP_NEXT_UNEQUIP_COOLDOWN.remove(uuid);
             }
         }
     }
@@ -394,6 +390,6 @@ public class DarknessTorchHandler {
         serverSessionId++;
         MANUAL_UNEQUIP_UNTIL_MS.clear();
         AUTO_EQUIPPED_PLAYERS.clear();
-        INTERNAL_SWAP_IN_PROGRESS.clear();
+        SKIP_NEXT_UNEQUIP_COOLDOWN.clear();
     }
 }
