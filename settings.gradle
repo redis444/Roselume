@@ -2,8 +2,8 @@ pluginManagement {
     repositories {
         gradlePluginPortal()
         maven {
-            name = 'MinecraftForge'
-            url = 'https://minecraftforge.net'
+            name = 'NeoForged'
+            url = 'https://neoforged.net'
         }
     }
 }
