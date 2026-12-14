@@ -66,7 +66,7 @@ public class RoselumeConfig {
 
             autoReturnOnLight = builder
                     .translation("roselume.config.autoReturnOnLight")
-                    .define("autoReturnOnLight", false);
+                    .define("autoReturnOnLight", true);
 
             playEquipSound = builder
                     .translation("roselume.config.playEquipSound")
