@@ -111,7 +111,10 @@ public class DarknessTorchHandler {
                     && level.getBrightness(LightLayer.SKY, eyePos) <= threshold;
         }
 
-        return level.getMaxLocalRawBrightness(eyePos) <= threshold;
+        if (level.getMaxLocalRawBrightness(eyePos) <= threshold) {
+            return true;
+        }
+        return level.isNight() && level.getBrightness(LightLayer.BLOCK, eyePos) <= threshold;
     }
 
     private static void tryEquipTorchFromInventory(ServerPlayer player) {
