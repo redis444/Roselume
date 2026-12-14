@@ -42,50 +42,62 @@ public class RoselumeConfig {
             builder.translation("roselume.config.category.general").push("general");
 
             enabled = builder
+                    .comment("Enable or disable Roselume auto-torch equipping.")
                     .translation("roselume.config.enabled")
                     .define("enabled", true);
 
             lightThreshold = builder
+                    .comment("Equip a torch when light level at eye height is at or below this value (0-15).")
                     .translation("roselume.config.lightThreshold")
                     .defineInRange("lightThreshold", 7, 0, 15);
 
             allowLanterns = builder
+                    .comment("Allow lanterns (Lantern & Soul Lantern) to be auto-equipped into offhand.")
                     .translation("roselume.config.allowLanterns")
                     .define("allowLanterns", true);
 
             onlyIndoorsOrUnderground = builder
+                    .comment("Only equip torches indoors or underground (ignore outdoor night).")
                     .translation("roselume.config.onlyIndoorsOrUnderground")
                     .define("onlyIndoorsOrUnderground", false);
 
             ignoreWithNightVision = builder
+                    .comment("Do not auto-equip torches while Night Vision is active.")
                     .translation("roselume.config.ignoreWithNightVision")
                     .define("ignoreWithNightVision", true);
 
             onlySurvivalOrAdventure = builder
+                    .comment("Only activate in Survival and Adventure game modes.")
                     .translation("roselume.config.onlySurvivalOrAdventure")
                     .define("onlySurvivalOrAdventure", true);
 
             moveWholeStack = builder
+                    .comment("Move the entire stack of torches to offhand instead of 1 item.")
                     .translation("roselume.config.moveWholeStack")
                     .define("moveWholeStack", true);
 
             autoReturnOnLight = builder
+                    .comment("Automatically return auto-equipped torches back to inventory in lit areas.")
                     .translation("roselume.config.autoReturnOnLight")
                     .define("autoReturnOnLight", true);
 
             playEquipSound = builder
+                    .comment("Play a subtle sound when moving a torch to or from offhand.")
                     .translation("roselume.config.playEquipSound")
                     .define("playEquipSound", true);
 
             manualUnequipCooldownMs = builder
+                    .comment("Cooldown in milliseconds after you manually remove a torch from offhand.")
                     .translation("roselume.config.manualUnequipCooldownMs")
                     .defineInRange("manualUnequipCooldownMs", 4000, 0, 60000);
 
             fallbackCheckIntervalMs = builder
+                    .comment("Interval in milliseconds for background day/night transition checks.")
                     .translation("roselume.config.fallbackCheckIntervalMs")
                     .defineInRange("fallbackCheckIntervalMs", 1000, 0, 10000);
 
             allowedTorchItems = builder
+                    .comment("Registry IDs of light-source items allowed for auto-equipping.")
                     .translation("roselume.config.allowedTorchItems")
                     .defineListAllowEmpty("allowedTorchItems",
                             List.of(
