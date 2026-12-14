@@ -8,8 +8,8 @@ A lightweight, zero-tick Minecraft Forge 1.20.1 mod that automatically equips a 
 * **Non-Intrusive Offhand Handling**: Never overwrites shields, totems, food, or tools already in your offhand, and never places blocks into the world. Ideal for shader packs and dynamic lighting mods.
 * **Auto-Return to Inventory**: Automatically stows auto-equipped torches back into your inventory when entering lit areas or at sunrise (configurable via `autoReturnOnLight`), while leaving manually equipped offhand items untouched.
 * **Anti-Spam Manual Unequip Cooldown**: Respects your choice if you manually remove or drop a torch from your offhand, applying a configurable cooldown before re-equipping.
-* **Flexible Stack & Item Whitelist**: Choose between moving the entire stack or a single torch at a time (`moveWholeStack`), and customize the whitelist of allowed light sources (vanilla torches, soul torches, redstone torches, lanterns, or modded items).
-* **Configured GUI Enhancements**: Smooth inline sliders for numeric thresholds and intervals in Configured, plus full English (`en_us`) and Russian (`ru_ru`) localization.
+* **Flexible Stack, Lantern & Item Whitelist**: Choose between moving the entire stack or a single torch at a time (`moveWholeStack`), toggle lantern support with a single click (`allowLanterns`), and customize the whitelist of allowed light sources.
+* **Configured GUI Enhancements**: Smooth inline sliders, hover tooltips for every setting in Configured, plus full English (`en_us`) and Russian (`ru_ru`) localization.
 
 ## License
 MIT License - Created by 1accpermonth.
