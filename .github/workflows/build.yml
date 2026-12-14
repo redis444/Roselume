@@ -32,7 +32,7 @@ jobs:
       - name: Upload built mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: roselume-1.20.1-jar
+          name: roselume-1.20.1
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
