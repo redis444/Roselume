@@ -222,6 +222,7 @@ public class DarknessTorchHandler {
         if (!RoselumeConfig.COMMON.enabled.get()) return;
         double maxDistSq = 100.0;
         for (ServerPlayer player : level.players()) {
+            if (!player.getOffhandItem().isEmpty() && !AUTO_EQUIPPED_PLAYERS.contains(player.getUUID())) continue;
             if (player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= maxDistSq) {
                 evaluatePlayer(player);
             }
@@ -300,7 +301,8 @@ public class DarknessTorchHandler {
 
     @SubscribeEvent
     public static void onEffectAdded(MobEffectEvent.Added event) {
-        if (event.getEffectInstance().getEffect() == MobEffects.NIGHT_VISION
+        if (event.getEffectInstance() != null
+                && event.getEffectInstance().getEffect() == MobEffects.NIGHT_VISION
                 && event.getEntity() instanceof ServerPlayer player) {
             evaluatePlayer(player);
         }
