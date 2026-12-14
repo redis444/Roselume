@@ -41,9 +41,8 @@ public class DarknessTorchHandler {
     private static volatile int lastObservedTick = -1;
     private static volatile long lastTickAdvanceMs = 0L;
 
-    private static final Map<UUID, Long> MANUAL_UNEQUIP_UNTIL_MS = new ConcurrentHashMap<>();
-    private static final Set<UUID> AUTO_EQUIPPED_PLAYERS = ConcurrentHashMap.newKeySet();
-    private static final Set<UUID> SKIP_NEXT_UNEQUIP_COOLDOWN = ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, Long> MANUAL_ACTION_COOLDOWN_UNTIL_MS = new ConcurrentHashMap<>();
+    private static final Set<UUID> SKIP_NEXT_EQUIPMENT_EVENT = ConcurrentHashMap.newKeySet();
 
     private static boolean isServerPaused(MinecraftServer server) {
         if (server == null || !server.isRunning()) return true;
@@ -74,27 +73,23 @@ public class DarknessTorchHandler {
         if (!player.isAlive() || player.isDeadOrDying()) return;
 
         if (RoselumeConfig.COMMON.onlySurvivalOrAdventure.get() && (player.isCreative() || player.isSpectator())) {
-            AUTO_EQUIPPED_PLAYERS.remove(player.getUUID());
             return;
         }
 
         UUID uuid = player.getUUID();
+        long now = System.currentTimeMillis();
+        if (now < MANUAL_ACTION_COOLDOWN_UNTIL_MS.getOrDefault(uuid, 0L)) {
+            return;
+        }
+
         ItemStack offhand = player.getOffhandItem();
 
         if (!offhand.isEmpty()) {
             if (RoselumeConfig.COMMON.autoReturnOnLight.get()
-                    && AUTO_EQUIPPED_PLAYERS.contains(uuid)
                     && RoselumeConfig.COMMON.isAllowedTorch(offhand.getItem())
                     && !isPlayerInDarkness(player)) {
                 tryReturnTorchToInventory(player);
             }
-            return;
-        }
-
-        AUTO_EQUIPPED_PLAYERS.remove(uuid);
-
-        long now = System.currentTimeMillis();
-        if (now < MANUAL_UNEQUIP_UNTIL_MS.getOrDefault(uuid, 0L)) {
             return;
         }
 
@@ -153,8 +148,8 @@ public class DarknessTorchHandler {
             toEquip = sourceStack.split(1);
         }
 
+        SKIP_NEXT_EQUIPMENT_EVENT.add(uuid);
         player.setItemInHand(InteractionHand.OFF_HAND, toEquip);
-        AUTO_EQUIPPED_PLAYERS.add(uuid);
         syncInventoryToClient(player);
 
         if (RoselumeConfig.COMMON.playEquipSound.get()) {
@@ -171,17 +166,13 @@ public class DarknessTorchHandler {
 
     private static void tryReturnTorchToInventory(ServerPlayer player) {
         ItemStack offhand = player.getOffhandItem();
-        if (offhand.isEmpty()) {
-            AUTO_EQUIPPED_PLAYERS.remove(player.getUUID());
-            return;
-        }
+        if (offhand.isEmpty()) return;
 
         UUID uuid = player.getUUID();
         ItemStack toReturn = offhand.copy();
-        SKIP_NEXT_UNEQUIP_COOLDOWN.add(uuid);
+        SKIP_NEXT_EQUIPMENT_EVENT.add(uuid);
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         player.getInventory().placeItemBackInInventory(toReturn);
-        AUTO_EQUIPPED_PLAYERS.remove(uuid);
         syncInventoryToClient(player);
 
         if (RoselumeConfig.COMMON.playEquipSound.get()) {
@@ -223,7 +214,10 @@ public class DarknessTorchHandler {
         if (!RoselumeConfig.COMMON.enabled.get()) return;
         double maxDistSq = 100.0;
         for (ServerPlayer player : level.players()) {
-            if (!player.getOffhandItem().isEmpty() && !AUTO_EQUIPPED_PLAYERS.contains(player.getUUID())) continue;
+            ItemStack offhand = player.getOffhandItem();
+            if (!offhand.isEmpty() && (!RoselumeConfig.COMMON.autoReturnOnLight.get() || !RoselumeConfig.COMMON.isAllowedTorch(offhand.getItem()))) {
+                continue;
+            }
             if (player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= maxDistSq) {
                 evaluatePlayer(player);
             }
@@ -236,18 +230,20 @@ public class DarknessTorchHandler {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
         UUID uuid = player.getUUID();
-        if (SKIP_NEXT_UNEQUIP_COOLDOWN.remove(uuid)) {
+        if (SKIP_NEXT_EQUIPMENT_EVENT.remove(uuid)) {
             return;
         }
 
         ItemStack from = event.getFrom();
         ItemStack to = event.getTo();
 
-        if (!from.isEmpty() && to.isEmpty() && RoselumeConfig.COMMON.isAllowedTorch(from.getItem())) {
-            AUTO_EQUIPPED_PLAYERS.remove(uuid);
+        boolean fromTorch = !from.isEmpty() && RoselumeConfig.COMMON.isAllowedTorch(from.getItem());
+        boolean toTorch = !to.isEmpty() && RoselumeConfig.COMMON.isAllowedTorch(to.getItem());
+
+        if (fromTorch || toTorch) {
             int cdMs = RoselumeConfig.COMMON.manualUnequipCooldownMs.get();
             if (cdMs > 0) {
-                MANUAL_UNEQUIP_UNTIL_MS.put(uuid, System.currentTimeMillis() + cdMs);
+                MANUAL_ACTION_COOLDOWN_UNTIL_MS.put(uuid, System.currentTimeMillis() + cdMs);
             }
             return;
         }
@@ -322,9 +318,8 @@ public class DarknessTorchHandler {
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             UUID uuid = player.getUUID();
-            AUTO_EQUIPPED_PLAYERS.remove(uuid);
-            MANUAL_UNEQUIP_UNTIL_MS.remove(uuid);
-            SKIP_NEXT_UNEQUIP_COOLDOWN.remove(uuid);
+            MANUAL_ACTION_COOLDOWN_UNTIL_MS.remove(uuid);
+            SKIP_NEXT_EQUIPMENT_EVENT.remove(uuid);
             evaluatePlayer(player);
         }
     }
@@ -339,9 +334,8 @@ public class DarknessTorchHandler {
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         UUID uuid = event.getEntity().getUUID();
-        MANUAL_UNEQUIP_UNTIL_MS.remove(uuid);
-        AUTO_EQUIPPED_PLAYERS.remove(uuid);
-        SKIP_NEXT_UNEQUIP_COOLDOWN.remove(uuid);
+        MANUAL_ACTION_COOLDOWN_UNTIL_MS.remove(uuid);
+        SKIP_NEXT_EQUIPMENT_EVENT.remove(uuid);
     }
 
     @SubscribeEvent
@@ -349,9 +343,8 @@ public class DarknessTorchHandler {
         if (event.getLevel() instanceof ServerLevel level) {
             for (ServerPlayer player : level.players()) {
                 UUID uuid = player.getUUID();
-                MANUAL_UNEQUIP_UNTIL_MS.remove(uuid);
-                AUTO_EQUIPPED_PLAYERS.remove(uuid);
-                SKIP_NEXT_UNEQUIP_COOLDOWN.remove(uuid);
+                MANUAL_ACTION_COOLDOWN_UNTIL_MS.remove(uuid);
+                SKIP_NEXT_EQUIPMENT_EVENT.remove(uuid);
             }
         }
     }
@@ -375,7 +368,8 @@ public class DarknessTorchHandler {
                 for (ServerLevel level : server.getAllLevels()) {
                     if (level.players().isEmpty()) continue;
                     for (ServerPlayer player : level.players()) {
-                        if (player.getOffhandItem().isEmpty() || AUTO_EQUIPPED_PLAYERS.contains(player.getUUID())) {
+                        ItemStack offhand = player.getOffhandItem();
+                        if (offhand.isEmpty() || (RoselumeConfig.COMMON.autoReturnOnLight.get() && RoselumeConfig.COMMON.isAllowedTorch(offhand.getItem()))) {
                             evaluatePlayer(player);
                         }
                     }
@@ -388,8 +382,7 @@ public class DarknessTorchHandler {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         serverSessionId++;
-        MANUAL_UNEQUIP_UNTIL_MS.clear();
-        AUTO_EQUIPPED_PLAYERS.clear();
-        SKIP_NEXT_UNEQUIP_COOLDOWN.clear();
+        MANUAL_ACTION_COOLDOWN_UNTIL_MS.clear();
+        SKIP_NEXT_EQUIPMENT_EVENT.clear();
     }
 }
