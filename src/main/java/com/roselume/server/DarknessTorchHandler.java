@@ -175,12 +175,18 @@ public class DarknessTorchHandler {
         UUID uuid = player.getUUID();
         INTERNAL_SWAP_IN_PROGRESS.add(uuid);
         try {
-            ItemStack copy = offhand.copy();
-            if (player.getInventory().add(copy)) {
-                player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            int beforeCount = offhand.getCount();
+            ItemStack remaining = offhand.copy();
+            player.getInventory().add(remaining);
+
+            if (remaining.getCount() < beforeCount) {
+                player.setItemInHand(InteractionHand.OFF_HAND, remaining.isEmpty() ? ItemStack.EMPTY : remaining);
                 player.getInventory().setChanged();
                 player.inventoryMenu.broadcastChanges();
-                AUTO_EQUIPPED_PLAYERS.remove(uuid);
+
+                if (remaining.isEmpty()) {
+                    AUTO_EQUIPPED_PLAYERS.remove(uuid);
+                }
 
                 if (RoselumeConfig.COMMON.playEquipSound.get()) {
                     player.serverLevel().playSound(
