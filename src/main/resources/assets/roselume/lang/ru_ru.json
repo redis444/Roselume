@@ -10,7 +10,7 @@
   "roselume.config.onlyIndoorsOrUnderground.tooltip": "Срабатывать только в пещерах и помещениях (игнорировать ночь на улице).",
   "roselume.config.ignoreWithNightVision": "Учитывать Ночное зрение",
   "roselume.config.ignoreWithNightVision.tooltip": "Не брать факел в руку, пока действует эффект Ночного зрения.",
-  "roselume.config.onlySurvivalOrAdventure": "Только Выживание",
+  "roselume.config.onlySurvivalOrAdventure": "Без Креатива",
   "roselume.config.onlySurvivalOrAdventure.tooltip": "Работать только в режимах Выживание и Приключение.",
   "roselume.config.moveWholeStack": "Брать весь стак",
   "roselume.config.moveWholeStack.tooltip": "Переносить в левую руку весь стак факелов сразу, а не по 1 штуке.",
