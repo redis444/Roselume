@@ -31,6 +31,7 @@ public class RoselumeConfig {
         public final ForgeConfigSpec.BooleanValue onlySurvivalOrAdventure;
         public final ForgeConfigSpec.BooleanValue moveWholeStack;
         public final ForgeConfigSpec.BooleanValue autoReturnOnLight;
+        public final ForgeConfigSpec.BooleanValue preventOffhandPlacement;
         public final ForgeConfigSpec.BooleanValue playEquipSound;
         public final ForgeConfigSpec.IntValue manualUnequipCooldownMs;
         public final ForgeConfigSpec.IntValue fallbackCheckIntervalMs;
@@ -76,10 +77,15 @@ public class RoselumeConfig {
                     .translation("roselume.config.moveWholeStack")
                     .define("moveWholeStack", true);
 
-            autoReturnOnLight = builder
+                        autoReturnOnLight = builder
                     .comment("Automatically return auto-equipped torches back to inventory in lit areas.")
                     .translation("roselume.config.autoReturnOnLight")
                     .define("autoReturnOnLight", true);
+
+            preventOffhandPlacement = builder
+                    .comment("Prevent placing torches or lanterns from the offhand slot (use offhand as a handheld light only).")
+                    .translation("roselume.config.preventOffhandPlacement")
+                    .define("preventOffhandPlacement", true);
 
             playEquipSound = builder
                     .comment("Play a subtle sound when moving a torch to or from offhand.")

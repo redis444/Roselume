@@ -19,6 +19,8 @@ import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
@@ -191,6 +193,17 @@ public class DarknessTorchHandler {
         if (!event.didChunkChange() && event.getOldPos().y() == event.getNewPos().y()) return;
         if (event.getEntity() instanceof ServerPlayer player) {
             evaluatePlayer(player);
+        }
+    }
+
+        @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getHand() != InteractionHand.OFF_HAND) return;
+        if (!RoselumeConfig.COMMON.enabled.get() || !RoselumeConfig.COMMON.preventOffhandPlacement.get()) return;
+
+        ItemStack offhand = event.getItemStack();
+        if (!offhand.isEmpty() && RoselumeConfig.COMMON.isAllowedTorch(offhand.getItem())) {
+            event.setUseItem(Event.Result.DENY);
         }
     }
 
