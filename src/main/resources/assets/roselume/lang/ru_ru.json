@@ -1,7 +1,4 @@
 {
-  "roselume.configuration.title": "Настройки Roselume",
-  "roselume.configuration.section.roselume.common.toml": "Общие настройки",
-  "roselume.configuration.section.roselume.common.toml.title": "Общие настройки Roselume",
   "roselume.config.category.general": "Общие настройки",
   "roselume.config.enabled": "Включить мод",
   "roselume.config.enabled.tooltip": "Включить или выключить автоматическую экипировку факелов.",
@@ -19,6 +16,8 @@
   "roselume.config.moveWholeStack.tooltip": "Переносить в левую руку весь стак факелов сразу, а не по 1 штуке.",
   "roselume.config.autoReturnOnLight": "Убирать на свету",
   "roselume.config.autoReturnOnLight.tooltip": "Автоматически возвращать факел обратно в инвентарь при выходе на свет.",
+  "roselume.config.preventOffhandPlacement": "Запрет установки из левой руки",
+  "roselume.config.preventOffhandPlacement.tooltip": "Запретить ставить факелы и фонари из левой руки (использовать только как фонарик).",
   "roselume.config.playEquipSound": "Звук экипировки",
   "roselume.config.playEquipSound.tooltip": "Проигрывать тихий звук при доставании и убирании факела.",
   "roselume.config.manualUnequipCooldownMs": "Пауза после снятия (мс)",
