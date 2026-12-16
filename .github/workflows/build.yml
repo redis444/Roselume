@@ -16,7 +16,16 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate JSON and Java braces
-        run: 'python3 -c "import json, pathlib, sys; [json.loads(p.read_text(\"utf-8\")) for p in pathlib.Path(\"src\").rglob(\"*.json\")]; bad = [str(p) for p in pathlib.Path(\"src\").rglob(\"*.java\") if p.read_text(\"utf-8\").count(\"{\") != p.read_text(\"utf-8\").count(\"}\")]; sys.exit(str(bad)) if bad else print(\"All checks passed\")"'
+        env:
+          CHECK_SCRIPT: |
+            import json, pathlib, sys
+            for p in pathlib.Path('src').rglob('*.json'):
+                json.loads(p.read_text(encoding='utf-8'))
+            bad = [str(p) for p in pathlib.Path('src').rglob('*.java') if p.read_text(encoding='utf-8').count('{') != p.read_text(encoding='utf-8').count('}')]
+            if bad:
+                sys.exit(str(bad))
+            print('All checks passed!')
+        run: python3 -c "$CHECK_SCRIPT"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
