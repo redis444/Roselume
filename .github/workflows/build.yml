@@ -2,9 +2,9 @@ name: Build Roselume Mod
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, '1.0.1' ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, '1.0.1' ]
   workflow_dispatch:
 
 jobs:
